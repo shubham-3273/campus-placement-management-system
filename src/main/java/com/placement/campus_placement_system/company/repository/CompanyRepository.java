@@ -26,9 +26,9 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
     @Query("""
             SELECT c FROM Company c
             WHERE (:status IS NULL OR c.status = :status)
-              AND (:search IS NULL OR LOWER(c.companyName) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(c.industry) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(COALESCE(c.location, '')) LIKE LOWER(CONCAT('%', :search, '%')))
+              AND (:search IS NULL OR LOWER(c.companyName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(c.industry) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(COALESCE(c.location, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
             """)
     Page<Company> searchCompanies(
             @Param("status") CompanyStatus status,

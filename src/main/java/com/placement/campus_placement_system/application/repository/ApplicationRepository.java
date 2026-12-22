@@ -57,14 +57,14 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
             JOIN FETCH a.student s JOIN FETCH s.user
             JOIN FETCH a.job j JOIN FETCH j.company
             WHERE (:status IS NULL OR a.applicationStatus = :status)
-              AND (:branch IS NULL OR LOWER(s.branch) = LOWER(:branch))
+              AND (:branch IS NULL OR LOWER(s.branch) = LOWER(CAST(:branch AS string)))
               AND (:jobId IS NULL OR j.jobId = :jobId)
             """,
             countQuery = """
             SELECT COUNT(a) FROM Application a
             JOIN a.student s
             WHERE (:status IS NULL OR a.applicationStatus = :status)
-              AND (:branch IS NULL OR LOWER(s.branch) = LOWER(:branch))
+              AND (:branch IS NULL OR LOWER(s.branch) = LOWER(CAST(:branch AS string)))
               AND (:jobId IS NULL OR a.job.jobId = :jobId)
             """)
     Page<Application> findAllFiltered(

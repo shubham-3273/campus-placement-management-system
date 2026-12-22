@@ -36,16 +36,16 @@ public interface JobRepository extends JpaRepository<Job, Long> {
     @Query(value = """
             SELECT j FROM Job j JOIN FETCH j.company c
             WHERE (:status IS NULL OR j.jobStatus = :status)
-              AND (:search IS NULL OR LOWER(j.jobTitle) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(c.companyName) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(j.jobLocation) LIKE LOWER(CONCAT('%', :search, '%')))
+              AND (:search IS NULL OR LOWER(j.jobTitle) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(c.companyName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(j.jobLocation) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
             """,
             countQuery = """
             SELECT COUNT(j) FROM Job j JOIN j.company c
             WHERE (:status IS NULL OR j.jobStatus = :status)
-              AND (:search IS NULL OR LOWER(j.jobTitle) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(c.companyName) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(j.jobLocation) LIKE LOWER(CONCAT('%', :search, '%')))
+              AND (:search IS NULL OR LOWER(j.jobTitle) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(c.companyName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(j.jobLocation) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
             """)
     Page<Job> searchAllJobs(
             @Param("status") JobStatus status,
@@ -57,21 +57,21 @@ public interface JobRepository extends JpaRepository<Job, Long> {
             SELECT j FROM Job j JOIN FETCH j.company c
             WHERE j.jobStatus = com.placement.campus_placement_system.job.enums.JobStatus.APPROVED
               AND (:jobType IS NULL OR j.jobType = :jobType)
-              AND (:search IS NULL OR LOWER(j.jobTitle) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(c.companyName) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(j.jobLocation) LIKE LOWER(CONCAT('%', :search, '%')))
+              AND (:search IS NULL OR LOWER(j.jobTitle) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(c.companyName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(j.jobLocation) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
               AND (:branch IS NULL OR LOWER(j.eligibleBranches) = 'all'
-                   OR LOWER(j.eligibleBranches) LIKE LOWER(CONCAT('%', :branch, '%')))
+                   OR LOWER(j.eligibleBranches) LIKE LOWER(CONCAT('%', CAST(:branch AS string), '%')))
             """,
             countQuery = """
             SELECT COUNT(j) FROM Job j JOIN j.company c
             WHERE j.jobStatus = com.placement.campus_placement_system.job.enums.JobStatus.APPROVED
               AND (:jobType IS NULL OR j.jobType = :jobType)
-              AND (:search IS NULL OR LOWER(j.jobTitle) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(c.companyName) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(j.jobLocation) LIKE LOWER(CONCAT('%', :search, '%')))
+              AND (:search IS NULL OR LOWER(j.jobTitle) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(c.companyName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(j.jobLocation) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
               AND (:branch IS NULL OR LOWER(j.eligibleBranches) = 'all'
-                   OR LOWER(j.eligibleBranches) LIKE LOWER(CONCAT('%', :branch, '%')))
+                   OR LOWER(j.eligibleBranches) LIKE LOWER(CONCAT('%', CAST(:branch AS string), '%')))
             """)
     Page<Job> searchApprovedJobs(
             @Param("search") String search,

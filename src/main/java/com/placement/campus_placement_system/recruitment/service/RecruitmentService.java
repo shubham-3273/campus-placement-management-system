@@ -9,6 +9,8 @@ import com.placement.campus_placement_system.exception.BusinessRuleException;
 import com.placement.campus_placement_system.exception.ResourceNotFoundException;
 import com.placement.campus_placement_system.job.entity.Job;
 import com.placement.campus_placement_system.job.repository.JobRepository;
+import com.placement.campus_placement_system.notification.enums.NotificationType;
+import com.placement.campus_placement_system.notification.event.NotificationEvent;
 import com.placement.campus_placement_system.recruitment.dto.request.RecruitmentRoundRequest;
 import com.placement.campus_placement_system.recruitment.dto.request.RoundResultRequest;
 import com.placement.campus_placement_system.recruitment.dto.response.ApplicationRoundResponse;
@@ -23,6 +25,8 @@ import com.placement.campus_placement_system.recruitment.repository.ApplicationR
 import com.placement.campus_placement_system.recruitment.repository.RecruitmentRoundRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +44,7 @@ public class RecruitmentService {
     private final JobRepository jobRepository;
     private final ApplicationRepository applicationRepository;
     private final CompanyService companyService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public RecruitmentRound createRoundEntity(Long recruiterUserId, Long jobId, RecruitmentRoundRequest req) {
@@ -56,6 +61,19 @@ public class RecruitmentService {
                 .status(req.getStatus() != null ? req.getStatus() : RoundStatus.SCHEDULED)
                 .build();
         RecruitmentRound saved = roundRepository.save(round);
+        applicationRepository.findByJobIdAndStatus(jobId, null, Pageable.unpaged())
+                .stream()
+                .filter(a -> a.getApplicationStatus() != ApplicationStatus.REJECTED
+                        && a.getApplicationStatus() != ApplicationStatus.DECLINED)
+                .forEach(a -> eventPublisher.publishEvent(new NotificationEvent(
+                        a.getStudent().getUser().getUserId(),
+                        "Recruitment Round Scheduled",
+                        "Round '" + saved.getRoundName() + "' for '" + job.getJobTitle()
+                                + "' at " + job.getCompany().getCompanyName()
+                                + " is scheduled on " + saved.getScheduledAt() + ".",
+                        NotificationType.ROUND_SCHEDULED,
+                        "ROUND_SCHED_" + saved.getRoundId() + "_U_" + a.getStudent().getUser().getUserId()
+                )));
         log.info("Created recruitment round id={} for jobId={}", saved.getRoundId(), jobId);
         return saved;
     }
@@ -106,6 +124,14 @@ public class RecruitmentService {
         appRound.setFeedback(req.getFeedback() != null ? req.getFeedback().trim() : null);
         appRound.setEvaluatedAt(LocalDateTime.now());
         ApplicationRound saved = applicationRoundRepository.save(appRound);
+        eventPublisher.publishEvent(new NotificationEvent(
+                application.getStudent().getUser().getUserId(),
+                "Recruitment Round Result Published",
+                "Result for '" + round.getRoundName() + "' (" + round.getJob().getJobTitle()
+                        + "): " + req.getResult() + ".",
+                NotificationType.ROUND_RESULT,
+                "ROUND_RESULT_" + saved.getApplicationRoundId() + "_" + req.getResult()
+        ));
 
         // Keep application lifecycle synchronized without violating allowed transitions
         syncApplicationStatus(application, round.getRoundType(), req.getResult());

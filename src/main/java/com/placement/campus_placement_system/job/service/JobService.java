@@ -2,6 +2,7 @@ package com.placement.campus_placement_system.job.service;
 
 import com.placement.campus_placement_system.company.entity.Company;
 import com.placement.campus_placement_system.company.enums.CompanyStatus;
+import com.placement.campus_placement_system.company.repository.RecruiterCompanyRepository;
 import com.placement.campus_placement_system.company.service.CompanyService;
 import com.placement.campus_placement_system.exception.BusinessRuleException;
 import com.placement.campus_placement_system.exception.ResourceNotFoundException;
@@ -11,8 +12,11 @@ import com.placement.campus_placement_system.job.entity.Job;
 import com.placement.campus_placement_system.job.enums.JobStatus;
 import com.placement.campus_placement_system.job.enums.JobType;
 import com.placement.campus_placement_system.job.repository.JobRepository;
+import com.placement.campus_placement_system.notification.enums.NotificationType;
+import com.placement.campus_placement_system.notification.event.NotificationEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -29,6 +33,8 @@ public class JobService {
 
     private final JobRepository jobRepository;
     private final CompanyService companyService;
+    private final RecruiterCompanyRepository recruiterCompanyRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public JobResponse createJob(Long recruiterUserId, JobRequest request) {
@@ -133,6 +139,14 @@ public class JobService {
         job.setJobStatus(JobStatus.APPROVED);
         job.setRejectionReason(null);
         Job saved = jobRepository.save(job);
+        recruiterCompanyRepository.findAllWithDetailsByCompanyId(saved.getCompany().getCompanyId())
+                .forEach(rc -> eventPublisher.publishEvent(new NotificationEvent(
+                        rc.getUser().getUserId(),
+                        "Job Posting Approved",
+                        "Your job posting '" + saved.getJobTitle() + "' has been approved by the TPO and is now visible to students.",
+                        NotificationType.JOB_APPROVED,
+                        "JOB_APPROVED_" + saved.getJobId() + "_U_" + rc.getUser().getUserId()
+                )));
         log.info("TPO approved job id={}", saved.getJobId());
         return saved;
     }

@@ -17,10 +17,13 @@ import com.placement.campus_placement_system.exception.ResourceNotFoundException
 import com.placement.campus_placement_system.job.entity.Job;
 import com.placement.campus_placement_system.job.enums.JobStatus;
 import com.placement.campus_placement_system.job.repository.JobRepository;
+import com.placement.campus_placement_system.notification.enums.NotificationType;
+import com.placement.campus_placement_system.notification.event.NotificationEvent;
 import com.placement.campus_placement_system.student.entity.Student;
 import com.placement.campus_placement_system.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -42,6 +45,7 @@ public class ApplicationService {
     private final EligibilityService eligibilityService;
     private final CompanyService companyService;
     private final ResumeStorageService resumeStorageService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public ApplicationResponse applyForJob(Long userId, Long jobId, MultipartFile resumeFile) {
@@ -90,6 +94,13 @@ public class ApplicationService {
                 .build();
 
         Application saved = applicationRepository.save(application);
+        eventPublisher.publishEvent(new NotificationEvent(
+                userId,
+                "Application Submitted",
+                "Your application for '" + job.getJobTitle() + "' at " + job.getCompany().getCompanyName() + " has been submitted.",
+                NotificationType.APPLICATION_SUBMITTED,
+                "APP_SUBMITTED_" + saved.getApplicationId()
+        ));
         log.info("Student userId={} applied to jobId={}, applicationId={}", userId, jobId, saved.getApplicationId());
         return saved;
     }
@@ -165,7 +176,27 @@ public class ApplicationService {
         if (request.getRemarks() != null) {
             application.setRecruiterRemarks(request.getRemarks().trim());
         }
-        return applicationRepository.save(application);
+        Application saved = applicationRepository.save(application);
+        NotificationType type = target == ApplicationStatus.OFFERED
+                ? NotificationType.OFFER_RECEIVED
+                : NotificationType.APPLICATION_STATUS_CHANGED;
+        String title = target == ApplicationStatus.OFFERED
+                ? "Job Offer Received!"
+                : "Application Status Updated";
+        String msg = target == ApplicationStatus.OFFERED
+                ? "Congratulations! You have received an offer for '" + saved.getJob().getJobTitle()
+                    + "' at " + saved.getJob().getCompany().getCompanyName() + "."
+                : "Your application for '" + saved.getJob().getJobTitle()
+                    + "' at " + saved.getJob().getCompany().getCompanyName()
+                    + " moved to status: " + target + ".";
+        eventPublisher.publishEvent(new NotificationEvent(
+                saved.getStudent().getUser().getUserId(),
+                title,
+                msg,
+                type,
+                "APP_STATUS_" + saved.getApplicationId() + "_" + target
+        ));
+        return saved;
     }
 
     @Transactional

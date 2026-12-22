@@ -37,6 +37,22 @@ public class GlobalExceptionHandler {
         return buildError(HttpStatus.CONFLICT, ex.getMessage(), request.getRequestURI(), null);
     }
 
+    @ExceptionHandler(StudentProfileAlreadyExistsException.class)
+    public ResponseEntity<ApiErrorResponse> handleStudentProfileAlreadyExists(
+            StudentProfileAlreadyExistsException ex,
+            HttpServletRequest request
+    ) {
+        return buildError(HttpStatus.CONFLICT, ex.getMessage(), request.getRequestURI(), null);
+    }
+
+    @ExceptionHandler(DuplicateRollNumberException.class)
+    public ResponseEntity<ApiErrorResponse> handleDuplicateRollNumber(
+            DuplicateRollNumberException ex,
+            HttpServletRequest request
+    ) {
+        return buildError(HttpStatus.CONFLICT, ex.getMessage(), request.getRequestURI(), null);
+    }
+
     @ExceptionHandler(InvalidRoleRegistrationException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidRoleRegistration(
             InvalidRoleRegistrationException ex,
